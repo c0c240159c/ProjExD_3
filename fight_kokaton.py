@@ -146,11 +146,18 @@ class Score:
     スコアに関するクラス
     """
     def __init__(self):
+        """
+        初期設定
+        """
         self.fonto = pg.font.SysFont("hgp創英角ﾎﾟｯﾌﾟ体",30)
         self.score = 0
         self.img = self.fonto.render(f"スコア:{self.score}",0,(0, 0, 255))
     
     def update(self,screen: pg.Surface):
+        """
+        爆弾にビームが当たったらスコアを一増やす
+        引数 screen：画面Surface
+        """
         self.img = self.fonto.render(f"スコア:{self.score}",0,(0, 0, 255))
         screen.blit(self.img,[100,600])
 
@@ -168,6 +175,7 @@ def main():
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
     
     beam = None  # ゲーム初期化時にはビームは存在しない
+    multibeam = []
     clock = pg.time.Clock()
     tmr = 0
     while True:
@@ -176,9 +184,11 @@ def main():
                 return
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
                 # スペースキー押下でBeamクラスのインスタンス生成
-                beam = Beam(bird) #生成場所の設定      
+                beam = Beam(bird) 
+                multibeam.append(beam) #生成場所の設定      
         screen.blit(bg_img, [0, 0])
         
+
         for b, bomb in enumerate(bombs):
                 if bird.rct.colliderect(bomb.rct):
                     # ゲームオーバー時に，こうかとん画像を切り替え，1秒間表示させる
@@ -188,19 +198,27 @@ def main():
                     return
 
         for b, bomb in enumerate(bombs):
-            if beam is not None:
+            if bomb is None:
+                continue
+            for nb, beam in enumerate(multibeam):
+                if beam is None:
+                        continue
                 if beam.rct.colliderect(bomb.rct):
-                    beam = None
+                    multibeam[nb] = None
                     bombs[b] = None
                     bird.change_img(6, screen)
-                    score.score += 1
+                    score.score += 1 # スコアに一点追加
                     pg.display.update()
         
         bombs = [bomb for bomb in bombs if bomb is not None]
+        multibeam = [beam for beam in multibeam if beam is not None]
 
+        for beam in multibeam[:]:
+            if check_bound(beam.rct) is False:
+                multibeam.remove(beam)
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
-        if beam is not None:
+        for beam in multibeam :
             beam.update(screen)   
         for bomb in bombs:
             bomb.update(screen)
